@@ -43,6 +43,16 @@ jobs:
           python -c "import zipfile,os;z=zipfile.ZipFile('lhm_download/LibreHardwareMonitor.zip');os.makedirs('lib/lhm',exist_ok=True);[open(os.path.join('lib/lhm',os.path.basename(n)),'wb').write(z.read(n)) for n in z.namelist() if n.lower().endswith('.dll')]"
           ls lib/lhm
 
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: steps.version.outputs.exists == 'false'
+
+      - name: Build launcher
+        if: steps.version.outputs.exists == 'false'
+        run: |
+          rc /nologo /fo launcher.res launcher\launcher.rc
+          cl /nologo /O2 /W3 launcher\launcher.c launcher.res /Fe:lib\LiteRGBStart.exe /link /SUBSYSTEM:WINDOWS ole32.lib oleaut32.lib shell32.lib
+          if (!(Test-Path lib\LiteRGBStart.exe)) { exit 1 }
+
       - name: Build
         if: steps.version.outputs.exists == 'false'
         run: |

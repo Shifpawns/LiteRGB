@@ -10,6 +10,7 @@ APP = "LiteRGB"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+LAUNCHER = "LiteRGBStart.exe"
 
 
 def is_admin():
@@ -80,9 +81,36 @@ def remove_run_key():
             pass
 
 
+def install_launcher():
+    bundle = getattr(sys, "_MEIPASS", None)
+    source = os.path.join(bundle, "lib", LAUNCHER) if bundle else ""
+    if not os.path.exists(source):
+        return None
+    folder = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), APP)
+    target = os.path.join(folder, LAUNCHER)
+    try:
+        with open(source, "rb") as f:
+            data = f.read()
+        current = None
+        if os.path.exists(target):
+            with open(target, "rb") as f:
+                current = f.read()
+        if current != data:
+            os.makedirs(folder, exist_ok=True)
+            with open(target, "wb") as f:
+                f.write(data)
+    except OSError as error:
+        logging.warning("Could not install launcher: %s", error)
+    return target if os.path.exists(target) else None
+
+
 def write_run_key(script, admin):
     import winreg
     command = command_line(script, ["--launch-task"] if admin else [])
+    launcher = install_launcher() if admin else None
+    if launcher:
+        exe, args = program(script)
+        command = subprocess.list2cmdline([launcher, exe] + args + ["--autostart", "--launch-task"])
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
         winreg.SetValueEx(key, APP, 0, winreg.REG_SZ, command)
 

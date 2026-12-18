@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.32
+- Starting as administrator now shows up as a single "LiteRGB" entry by Elias in Task Manager, instead of LiteRGB.exe with 4 processes. It also starts a bit faster.
+
 ## 1.31
 - The Kraken LCD shows GIFs at up to 20 frames per second, at the same playback speed. Uses less CPU and memory with fast GIFs.
 
