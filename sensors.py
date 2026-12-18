@@ -26,6 +26,7 @@ class Sensors:
         self.cpu_hardware = []
         self.status = "missing_lib"
         self.error = ""
+        self.wanted = 0.0
         self.load_lhm(lib_folder)
         psutil.cpu_percent(None)
         if start:
@@ -91,11 +92,17 @@ class Sensors:
         return None, None
 
     def values(self, liquid):
+        self.wanted = time.time()
         return {"liquid": liquid, "cpu_temp": self.cpu_temp, "cpu_load": self.cpu_load,
                 "gpu_temp": self.gpu_temp, "gpu_load": self.gpu_load}
 
     def loop(self):
+        first = True
         while True:
+            if not first and time.time() - self.wanted > 5.0:
+                time.sleep(1)
+                continue
+            first = False
             self.cpu_load = psutil.cpu_percent(None)
             if self.computer is not None:
                 try:

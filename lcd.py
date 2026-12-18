@@ -1,5 +1,6 @@
 import os
 import struct
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageSequence
@@ -196,6 +197,7 @@ def bar_overlay(size, values, accent, position):
     return overlay
 
 
+@lru_cache(maxsize=4)
 def radial_shade(size, radius, alpha):
     mask = Image.new("L", (size, size), 0)
     ImageDraw.Draw(mask).ellipse([size / 2 - radius, size / 2 - radius, size / 2 + radius, size / 2 + radius],
@@ -207,7 +209,7 @@ def radial_shade(size, radius, alpha):
 
 
 def gauge_overlay(size, values, accent):
-    overlay = radial_shade(size, size * 0.36, 170)
+    overlay = radial_shade(size, size * 0.36, 170).copy()
     draw_gauge(ImageDraw.Draw(overlay), size, values, accent + (255,), TRACK)
     return overlay
 

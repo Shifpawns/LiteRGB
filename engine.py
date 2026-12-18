@@ -2,8 +2,11 @@ import logging
 import threading
 import time
 
+import hid
+
 import effects
 from i18n import t
+from devices import base
 from devices.aerox import SteelSeriesAerox9
 from devices.ajazz_ak820 import AjazzAK820
 from devices.corsair_dram import CorsairDram
@@ -29,6 +32,8 @@ DRIVERS = [
 ]
 
 FPS = 30
+IDLE_DELAY = 0.25
+STILL = ("static", "off")
 
 
 class Engine:
@@ -41,11 +46,18 @@ class Engine:
         self.save_request = None
         self.paused = False
         self.blackout_request = None
+        self.wake = threading.Event()
+        self.next_scan = 0.0
 
     def blackout(self, timeout=3.0):
         done = threading.Event()
         self.blackout_request = done
+        self.wake.set()
         done.wait(timeout)
+
+    def devices_changed(self):
+        self.next_scan = time.time() + 1.5
+        self.wake.set()
 
     def resume(self):
         for device in self.devices.values():
@@ -88,6 +100,7 @@ class Engine:
 
     def request_save(self, callback):
         self.save_request = callback
+        self.wake.set()
 
     def save_to_devices(self):
         results = []
@@ -122,6 +135,16 @@ class Engine:
             self.drop(key, error)
 
     def scan(self):
+        try:
+            base.scan_list = hid.enumerate(0, 0)
+        except Exception:
+            base.scan_list = None
+        try:
+            self.detect_missing()
+        finally:
+            base.scan_list = None
+
+    def detect_missing(self):
         for driver in DRIVERS:
             if driver.key in self.devices:
                 continue
@@ -141,6 +164,7 @@ class Engine:
     def drop(self, key, error):
         logging.warning("Lost %s: %s", key, error)
         self.errors[key] = str(error)
+        self.next_scan = min(self.next_scan, time.time() + 5.0)
         device = self.devices.pop(key, None)
         if device:
             try:
@@ -150,9 +174,9 @@ class Engine:
 
     def loop(self):
         self.scan()
+        self.next_scan = time.time() + 60.0
         start = time.time()
         last_tick = 0.0
-        last_scan = time.time()
 
         while self.running:
             now = time.time()
@@ -167,14 +191,17 @@ class Engine:
                 time.sleep(0.1)
                 continue
 
+            animated = False
             for key, device in list(self.devices.items()):
                 if device.hardware_only:
                     self.update_hardware(key, device, now)
                     continue
                 if not device.positions:
                     continue
-                colors = effects.render(self.effect_for(key), device.positions, t,
-                                        self.config.get("brightness", 100))
+                effect = self.effect_for(key)
+                if effect.get("type", "static") not in STILL:
+                    animated = True
+                colors = effects.render(effect, device.positions, t, self.config.get("brightness", 100))
                 if device.wants_frame(colors, now):
                     try:
                         device.push(colors, now)
@@ -193,9 +220,11 @@ class Engine:
                     except Exception as error:
                         self.drop(key, error)
 
-            if now - last_scan > 5.0:
-                last_scan = now
+            if now >= self.next_scan:
+                self.next_scan = now + 60.0
                 if len(self.devices) < len(DRIVERS):
                     self.scan()
 
-            time.sleep(max(0.0, 1.0 / FPS - (time.time() - now)))
+            delay = 1.0 / FPS if animated else IDLE_DELAY
+            self.wake.wait(max(0.0, delay - (time.time() - now)))
+            self.wake.clear()

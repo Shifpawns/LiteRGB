@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.30
+- Uses less CPU in the background.
+- GIFs with sensors on the Kraken LCD are no longer redrawn every frame, only when a value changes.
+- Temperatures are only read while the Kraken LCD shows them.
+- Static colors are updated less often, animations stay smooth.
+- New devices are found as soon as Windows sees them, instead of searching every 5 seconds.
+
 ## 1.29
 - Faster startup with Windows when starting as administrator.
 

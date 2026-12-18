@@ -33,7 +33,9 @@ class KrakenElite(Device):
         self.media_index = 0
         self.next_frame = 0.0
         self.overlay = None
+        self.overlay_bytes = None
         self.overlay_time = 0.0
+        self.encoded = {}
 
         with self.lock:
             self.dev.drain()
@@ -173,17 +175,27 @@ class KrakenElite(Device):
                 self.media_key = key
                 self.media_index = 0
                 self.overlay_time = 0.0
-            frame, duration = self.media[self.media_index % len(self.media)]
+                self.overlay_bytes = None
+                self.encoded = {}
+            index = self.media_index % len(self.media)
+            frame, duration = self.media[index]
             self.media_index += 1
             if overlay:
                 if time.time() - self.overlay_time > 1.0:
                     sensors = engine.sensors
-                    self.overlay = lcd.sensor_overlay(self.size, sensors.values(self.status.get("liquid")),
-                                                      settings.get("accent", "#00a2ff"),
-                                                      settings.get("overlay_style", "bar"),
-                                                      settings.get("overlay_position", "bottom"))
+                    image = lcd.sensor_overlay(self.size, sensors.values(self.status.get("liquid")),
+                                               settings.get("accent", "#00a2ff"),
+                                               settings.get("overlay_style", "bar"),
+                                               settings.get("overlay_position", "bottom"))
+                    data = image.tobytes()
+                    if data != self.overlay_bytes:
+                        self.overlay = image
+                        self.overlay_bytes = data
+                        self.encoded = {}
                     self.overlay_time = time.time()
-                frame = lcd.encode(lcd.compose(frame, self.overlay, rotation), fmt)
+                if index not in self.encoded:
+                    self.encoded[index] = lcd.encode(lcd.compose(frame, self.overlay, rotation), fmt)
+                frame = self.encoded[index]
                 if len(self.media) == 1:
                     duration = 1.0
             elif len(self.media) == 1:

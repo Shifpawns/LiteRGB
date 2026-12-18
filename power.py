@@ -6,6 +6,8 @@ from ctypes import wintypes
 WM_POWERBROADCAST = 0x0218
 WM_QUERYENDSESSION = 0x0011
 WM_ENDSESSION = 0x0016
+WM_DEVICECHANGE = 0x0219
+DBT_DEVNODES_CHANGED = 0x0007
 PBT_APMSUSPEND = 0x0004
 PBT_APMRESUMESUSPEND = 0x0007
 PBT_APMRESUMEAUTOMATIC = 0x0012
@@ -29,7 +31,7 @@ class WNDCLASSW(ctypes.Structure):
     ]
 
 
-def watch(on_sleep, on_resume, on_shutdown):
+def watch(on_sleep, on_resume, on_shutdown, on_devices_changed=None):
     try:
         user32 = ctypes.windll.user32
     except AttributeError:
@@ -66,6 +68,8 @@ def watch(on_sleep, on_resume, on_shutdown):
                     if wparam:
                         on_shutdown()
                     return 0
+                if message == WM_DEVICECHANGE and wparam == DBT_DEVNODES_CHANGED and on_devices_changed:
+                    on_devices_changed()
             except Exception as error:
                 logging.warning("Power event failed: %s", error)
             return user32.DefWindowProcW(hwnd, message, wparam, lparam)

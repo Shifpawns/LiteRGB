@@ -36,7 +36,7 @@ from sensors import Sensors
 APP = "LiteRGB"
 PREVIEW = 220
 AJAZZ_PREVIEW = 192
-VERSION = "1.29"
+VERSION = "1.30"
 CONFLICTS = {
     "SignalRgb.exe": "SignalRGB",
     "NZXT CAM.exe": "NZXT CAM",
@@ -211,7 +211,7 @@ class App:
         if conflicts:
             messagebox.showwarning(APP, T("Sluit deze programma's, anders vechten ze om je apparaten:") + "\n\n"
                                    + "\n".join(conflicts))
-        power.watch(self.on_sleep, self.on_resume, self.on_shutdown)
+        power.watch(self.on_sleep, self.on_resume, self.on_shutdown, self.engine.devices_changed)
         if start_hidden or self.config.get("start_minimized", False):
             self.root.withdraw()
 

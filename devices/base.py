@@ -3,10 +3,13 @@ import time
 import hid
 
 
+scan_list = None
+
+
 def find_hid(vid, pids, interface=None, usage_page=None, usage=None):
     found = []
-    for info in hid.enumerate(vid, 0):
-        if info["product_id"] not in pids:
+    for info in scan_list if scan_list is not None else hid.enumerate(vid, 0):
+        if info["vendor_id"] != vid or info["product_id"] not in pids:
             continue
         if interface is not None and info["interface_number"] != interface:
             continue
