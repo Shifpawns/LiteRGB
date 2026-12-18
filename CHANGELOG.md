@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.31
+- The Kraken LCD shows GIFs at up to 20 frames per second, at the same playback speed. Uses less CPU and memory with fast GIFs.
+
 ## 1.30
 - Uses less CPU in the background.
 - GIFs with sensors on the Kraken LCD are no longer redrawn every frame, only when a value changes.

@@ -9,6 +9,7 @@ from i18n import t
 
 FORMAT_Q565 = 0x08
 FORMAT_RGB565 = 0x06
+MAX_FPS = 20
 
 
 def to_rgb565(image):
@@ -67,14 +68,39 @@ def fit(image, size, rotation, zoom=1.0, dx=0.0, dy=0.0):
     return canvas
 
 
-def load_media(path, size, rotation, fmt, zoom=1.0, dx=0.0, dy=0.0):
+def pick_frames(durations):
+    total = sum(durations)
+    count = max(1, round(total * MAX_FPS))
+    if count >= len(durations):
+        return list(enumerate(durations))
+    result = []
+    index = 0
+    start = 0.0
+    for n in range(count):
+        moment = n * total / count
+        while index + 1 < len(durations) and start + durations[index] <= moment:
+            start += durations[index]
+            index += 1
+        if result and result[-1][0] == index:
+            result[-1] = (index, result[-1][1] + total / count)
+        else:
+            result.append((index, total / count))
+    return result
+
+
+def gif_frames(path, size, rotation, zoom, dx, dy):
     source = Image.open(path)
-    frames = []
-    for frame in ImageSequence.Iterator(source):
-        duration = frame.info.get("duration", source.info.get("duration", 100)) or 100
-        image = fit(frame, size, rotation, zoom, dx, dy)
-        frames.append((encode(image, fmt), max(20, duration) / 1000))
-    return frames
+    durations = [max(20, frame.info.get("duration", source.info.get("duration", 100)) or 100) / 1000
+                 for frame in ImageSequence.Iterator(source)]
+    picked = pick_frames(durations)
+    wanted = {index for index, _ in picked}
+    images = {index: fit(frame, size, rotation, zoom, dx, dy)
+              for index, frame in enumerate(ImageSequence.Iterator(source)) if index in wanted}
+    return [(images[index], duration) for index, duration in picked]
+
+
+def load_media(path, size, rotation, fmt, zoom=1.0, dx=0.0, dy=0.0):
+    return [(encode(image, fmt), duration) for image, duration in gif_frames(path, size, rotation, zoom, dx, dy)]
 
 
 def font(size, bold=False):
@@ -163,12 +189,7 @@ def sensor_frame(size, rotation, values, accent):
 
 
 def load_frames(path, size, zoom=1.0, dx=0.0, dy=0.0):
-    source = Image.open(path)
-    frames = []
-    for frame in ImageSequence.Iterator(source):
-        duration = frame.info.get("duration", source.info.get("duration", 100)) or 100
-        frames.append((fit(frame, size, 0, zoom, dx, dy), max(20, duration) / 1000))
-    return frames
+    return gif_frames(path, size, 0, zoom, dx, dy)
 
 
 def draw_columns(draw, size, items, top, height, width):
