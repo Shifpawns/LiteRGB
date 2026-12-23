@@ -33,6 +33,10 @@ DEFAULTS = {
     "nzxt_leds_per_channel": [40, 40, 40],
     "gigabyte_argb_leds": [32, 32, 32],
     "ram_support": True,
+    "scimitar": {
+        "buttons": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="],
+        "dpi": [400, 800, 1200, 1600, 3200],
+    },
     "profiles": {},
 }
 

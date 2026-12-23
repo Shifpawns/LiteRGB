@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.35
+- New "Scimitar buttons" tab: choose what each of the 12 side buttons does (keys, combinations like ctrl+c, mouse4/mouse5 and media keys) and set your own DPI stages.
+
 ## 1.34
 - Scimitar Elite Wireless SE: the 12 side buttons work again while LiteRGB controls the lighting. They type 1 to 9, 0, - and =, like the mouse does by default.
 - Scimitar Elite Wireless SE: the DPI button cycles through 400, 800, 1200, 1600 and 3200 DPI.

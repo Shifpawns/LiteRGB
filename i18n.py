@@ -151,10 +151,31 @@ EN = {
     "Verstuurd ({count} frame(s)). Zie je het niet? Druk Fn + Delete om tussen klok en afbeelding te wisselen.":
         "Sent ({count} frame(s)). Don't see it? Press Fn + Delete to switch between clock and image.",
     "Toetsenbord weigerde commando {command:02x}": "Keyboard refused command {command:02x}",
+    "Scimitar-knoppen": "Scimitar buttons",
+    "Scimitar-uitleg": "What the 12 side buttons do while LiteRGB controls the Scimitar's lighting.\n"
+                       "The numbers match the mouse. Leave a field empty to disable that button.",
+    "DPI-standen": "DPI stages",
+    "Opslaan": "Save",
+    "Opgeslagen.": "Saved.",
+    "Knop {number}: onbekende toets \"{key}\"": "Button {number}: unknown key \"{key}\"",
+    "DPI-standen: getallen tussen 100 en 33000, gescheiden door komma's.":
+        "DPI stages: numbers between 100 and 33000, separated by commas.",
+    "Scimitar-voorbeelden": "Examples: 5, f1, ctrl+c, shift+alt+q, num1, mouse4, mouse5, volumeup, playpause.\n"
+                            "Keys: a-z, 0-9, f1-f24, - = [ ] ; ' ` , . / \\, space, enter, tab, esc, backspace, "
+                            "delete, insert, home, end, pageup, pagedown, up, down, left, right, num0-num9, "
+                            "ctrl, shift, alt, win.\n"
+                            "The DPI button cycles through your DPI stages. Left, right and the scroll wheel work as always.",
     "Geen bevestiging voor blok {index}/{total}": "No acknowledgement for block {index}/{total}",
 }
 
 NL = {
+    "Scimitar-uitleg": "Wat de 12 zijknoppen doen terwijl LiteRGB de verlichting van de Scimitar regelt.\n"
+                       "De nummers zijn zoals op de muis. Laat een veld leeg als een knop niets moet doen.",
+    "Scimitar-voorbeelden": "Voorbeelden: 5, f1, ctrl+c, shift+alt+q, num1, mouse4, mouse5, volumeup, playpause.\n"
+                            "Toetsen: a-z, 0-9, f1-f24, - = [ ] ; ' ` , . / \\, space, enter, tab, esc, backspace, "
+                            "delete, insert, home, end, pageup, pagedown, up, down, left, right, num0-num9, "
+                            "ctrl, shift, alt, win.\n"
+                            "De DPI-knop wisselt tussen je DPI-standen. Links, rechts en het scrollwiel werken zoals altijd.",
     "Ajazz-uitleg": "Afbeelding of GIF naar het schermpje van de Ajazz AK820 Pro sturen.\n"
                     "Werkt alleen via de USB-kabel, niet via de 2.4 GHz-ontvanger.\n"
                     "Het beeld wordt in het toetsenbord opgeslagen, je hoeft dit maar één keer te doen.",

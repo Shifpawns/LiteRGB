@@ -1,8 +1,8 @@
-import ctypes
 import logging
 import threading
 import time
 
+from . import keys
 from .base import Device, HidHandle, find_hid
 
 VID = 0x1B1C
@@ -11,34 +11,24 @@ DONGLES = {0x1B65, 0x1B66, 0x1B7F, 0x1B81, 0x1BA6, 0x1BDC, 0x2B00}
 BUTTON_FLAGS = [1, 1, 1, 1, 1] + [0] * 12
 DPI_BUTTON = 0x08
 SIDE_FIRST = 0x20
-SIDE_KEYS = [0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D]
-DPI_STAGES = [400, 800, 1200, 1600, 3200]
+SIDE_COUNT = 12
+DEFAULT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
+DEFAULT_DPI = [400, 800, 1200, 1600, 3200]
 RETRY = 3.0
 CHECK = 5.0
 
 
-class KeyboardInput(ctypes.Structure):
-    _fields_ = [("vk", ctypes.c_ushort), ("scan", ctypes.c_ushort), ("flags", ctypes.c_ulong),
-                ("time", ctypes.c_ulong), ("extra", ctypes.c_size_t)]
+def side_keys(config):
+    names = config.get("scimitar", {}).get("buttons", DEFAULT_KEYS)
+    return (list(names) + [""] * SIDE_COUNT)[:SIDE_COUNT]
 
 
-class MouseInput(ctypes.Structure):
-    _fields_ = [("dx", ctypes.c_long), ("dy", ctypes.c_long), ("data", ctypes.c_ulong),
-                ("flags", ctypes.c_ulong), ("time", ctypes.c_ulong), ("extra", ctypes.c_size_t)]
-
-
-class InputUnion(ctypes.Union):
-    _fields_ = [("ki", KeyboardInput), ("mi", MouseInput)]
-
-
-class Input(ctypes.Structure):
-    _fields_ = [("type", ctypes.c_ulong), ("u", InputUnion)]
-
-
-def press(scan, down):
-    event = Input(type=1)
-    event.u.ki = KeyboardInput(0, scan, 0x0008 if down else 0x000A, 0, 0)
-    ctypes.windll.user32.SendInput(1, ctypes.byref(event), ctypes.sizeof(Input))
+def dpi_stages(config):
+    try:
+        stages = [int(v) for v in config.get("scimitar", {}).get("dpi", DEFAULT_DPI)]
+    except (TypeError, ValueError):
+        stages = []
+    return [v for v in stages if 100 <= v <= 33000] or DEFAULT_DPI
 
 
 def find_links():
@@ -46,9 +36,11 @@ def find_links():
 
 
 class Buttons:
-    def __init__(self, link, info):
+    def __init__(self, link, info, config):
         self.link = link
+        self.config = config
         self.buttons = 0
+        self.held = {}
         self.running = True
         self.handles = []
         serial = info.get("serial_number")
@@ -80,23 +72,33 @@ class Buttons:
         self.buttons = buttons
         if not self.link.ready:
             return
-        for index, scan in enumerate(SIDE_KEYS):
+        names = side_keys(self.config)
+        for index in range(SIDE_COUNT):
             bit = SIDE_FIRST << index
-            if changed & bit:
-                press(scan, bool(buttons & bit))
+            if not changed & bit:
+                continue
+            if buttons & bit:
+                try:
+                    actions = keys.parse(names[index])
+                except ValueError:
+                    actions = []
+                keys.send(actions, True)
+                self.held[index] = actions
+            else:
+                keys.send(self.held.pop(index, []), False)
         if changed & buttons & DPI_BUTTON:
             self.link.next_dpi()
 
     def stop(self):
         self.running = False
-        for index, scan in enumerate(SIDE_KEYS):
-            if self.buttons & (SIDE_FIRST << index):
-                press(scan, False)
+        for actions in self.held.values():
+            keys.send(actions, False)
+        self.held = {}
         self.buttons = 0
 
 
 class Link:
-    def __init__(self, info):
+    def __init__(self, info, config):
         self.path = info["path"]
         self.wired = info["product_id"] == SCIMITAR
         self.endpoint = 0x08 if self.wired else 0x09
@@ -107,8 +109,9 @@ class Link:
         self.fresh = False
         self.last_try = 0.0
         self.last_check = 0.0
+        self.config = config
         self.dpi = 1
-        self.buttons = Buttons(self, info)
+        self.buttons = Buttons(self, info, config)
 
     def command(self, data, timeout=50):
         with self.lock:
@@ -139,7 +142,8 @@ class Link:
         self.command([0x05, 0x01, 0x01])
         current = self.get(0x20)
         if current:
-            self.dpi = min(range(len(DPI_STAGES)), key=lambda i: abs(DPI_STAGES[i] - current))
+            stages = dpi_stages(self.config)
+            self.dpi = min(range(len(stages)), key=lambda i: abs(stages[i] - current))
         self.fresh = True
         logging.info("Scimitar Elite Wireless SE ready (%s)", "cable" if self.wired else "wireless")
         return True
@@ -151,8 +155,11 @@ class Link:
         return mode == 2 or self.start()
 
     def next_dpi(self):
-        self.dpi = (self.dpi + 1) % len(DPI_STAGES)
-        value = DPI_STAGES[self.dpi]
+        stages = dpi_stages(self.config)
+        self.dpi = (self.dpi + 1) % len(stages)
+        self.set_dpi(stages[self.dpi])
+
+    def set_dpi(self, value):
         try:
             self.command([0x01, 0x20, 0x00, value & 0xFF, value >> 8])
         except (OSError, ValueError):
@@ -178,9 +185,10 @@ class CorsairScimitarSE(Device):
     name = "Corsair Scimitar Elite Wireless SE"
     refresh_seconds = 4.0
 
-    def __init__(self, links):
+    def __init__(self, links, config):
         super().__init__()
         self.links = links
+        self.config = config
         self.positions = [0.0, 0.5, 1.0]
 
     @classmethod
@@ -188,7 +196,7 @@ class CorsairScimitarSE(Device):
         links = []
         for info in find_links():
             try:
-                link = Link(info)
+                link = Link(info, config)
             except OSError:
                 continue
             try:
@@ -201,14 +209,14 @@ class CorsairScimitarSE(Device):
                 link.close()
             else:
                 links.append(link)
-        return [cls(links)] if links else []
+        return [cls(links, config)] if links else []
 
     def refresh(self):
         paths = {link.path for link in self.links}
         for info in find_links():
             if info["path"] not in paths:
                 try:
-                    self.links.append(Link(info))
+                    self.links.append(Link(info, self.config))
                 except OSError:
                     pass
 
@@ -244,6 +252,13 @@ class CorsairScimitarSE(Device):
             if not self.links:
                 raise
         return link.ready
+
+    def apply_dpi(self):
+        stages = dpi_stages(self.config)
+        for link in self.links:
+            link.dpi = min(link.dpi, len(stages) - 1)
+            if link.ready:
+                link.set_dpi(stages[link.dpi])
 
     def close(self):
         for link in self.links:
