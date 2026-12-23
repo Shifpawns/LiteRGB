@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.34
+- Scimitar Elite Wireless SE: the 12 side buttons work again while LiteRGB controls the lighting. They type 1 to 9, 0, - and =, like the mouse does by default.
+- Scimitar Elite Wireless SE: the DPI button cycles through 400, 800, 1200, 1600 and 3200 DPI.
+
 ## 1.33
 - Support for the Corsair Scimitar Elite Wireless SE (logo, side and DPI light), wired and with the Slipstream dongle. The side buttons and DPI button keep their normal function.
 
