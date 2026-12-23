@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.33
+- Support for the Corsair Scimitar Elite Wireless SE (logo, side and DPI light), wired and with the Slipstream dongle. The side buttons and DPI button keep their normal function.
+
 ## 1.32
 - Starting as administrator now shows up as a single "LiteRGB" entry by Elias in Task Manager, instead of LiteRGB.exe with 4 processes. It also starts a bit faster.
 

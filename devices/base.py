@@ -102,6 +102,9 @@ class Device:
     def apply_effect(self, effect, brightness):
         pass
 
+    def refresh(self):
+        pass
+
     def close(self):
         pass
 

@@ -11,6 +11,7 @@ from devices.aerox import SteelSeriesAerox9
 from devices.ajazz_ak820 import AjazzAK820
 from devices.corsair_dram import CorsairDram
 from devices.corsair_k95 import CorsairK95Platinum
+from devices.corsair_scimitar import CorsairScimitarSE
 from devices.dualsense import DualSense
 from devices.gigabyte_fusion2 import GigabyteFusion2
 from devices.kraken import KrakenElite
@@ -23,6 +24,7 @@ DRIVERS = [
     NzxtRgbFanController,
     LianLiSLInfinity,
     CorsairK95Platinum,
+    CorsairScimitarSE,
     SteelSeriesAerox9,
     MsiMysticLight162,
     GigabyteFusion2,
@@ -141,6 +143,11 @@ class Engine:
             base.scan_list = None
         try:
             self.detect_missing()
+            for key, device in list(self.devices.items()):
+                try:
+                    device.refresh()
+                except Exception as error:
+                    self.drop(key, error)
         finally:
             base.scan_list = None
 
@@ -222,8 +229,7 @@ class Engine:
 
             if now >= self.next_scan:
                 self.next_scan = now + 60.0
-                if len(self.devices) < len(DRIVERS):
-                    self.scan()
+                self.scan()
 
             delay = 1.0 / FPS if animated else IDLE_DELAY
             self.wake.wait(max(0.0, delay - (time.time() - now)))
