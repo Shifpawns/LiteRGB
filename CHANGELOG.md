@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.36
+- Scimitar buttons: numpad keys (num0-num9, num+, num-, num*, num/, num., numenter, numlock) are in the new dropdown lists and work with Num Lock on or off. num+ used to be refused.
+- Scimitar buttons: the DPI button can be set to any key too, and "dpi" can be put on any side button.
+
 ## 1.35
 - New "Scimitar buttons" tab: choose what each of the 12 side buttons does (keys, combinations like ctrl+c, mouse4/mouse5 and media keys) and set your own DPI stages.
 

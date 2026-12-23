@@ -13,7 +13,7 @@ LiteRGB raakt geen fan- of pompsnelheden aan; die laat je aan FanControl over.
 | Lian Li Uni Hub SL Infinity | RGB per led (8 binnen + 12 buiten per fan) |
 | Corsair K95 RGB Platinum | RGB per toets + lichtbalk |
 | SteelSeries Aerox 9 | 3 zones, via kabel en dongle |
-| Corsair Scimitar Elite Wireless SE | Logo, zijkant en DPI-lampje, via kabel en dongle. Zijknoppen en DPI-standen zelf in te stellen |
+| Corsair Scimitar Elite Wireless SE | Logo, zijkant en DPI-lampje, via kabel en dongle. Zijknoppen, DPI-knop en DPI-standen zelf in te stellen |
 | MSI Z390 Gaming Edge AC (Mystic Light) | Onboard, JRGB1, JRGB2, JRAINBOW1 |
 | Gigabyte B850 AORUS ELITE WIFI7 ICE (RGB Fusion) | Onboard-leds + de 3 ARGB-headers per led (hier zitten de Thermalright-fans op) |
 | Ajazz AK820 Pro | Ingebouwde effecten van het toetsenbord (geen live golf per toets), afbeelding/GIF op het schermpje (alleen via kabel) |

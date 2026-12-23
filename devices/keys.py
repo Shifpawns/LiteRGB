@@ -8,11 +8,9 @@ SCAN = {
     "s": 0x1F, "d": 0x20, "f": 0x21, "g": 0x22, "h": 0x23, "j": 0x24, "k": 0x25, "l": 0x26,
     ";": 0x27, "'": 0x28, "`": 0x29, "shift": 0x2A, "\\": 0x2B, "z": 0x2C, "x": 0x2D, "c": 0x2E,
     "v": 0x2F, "b": 0x30, "n": 0x31, "m": 0x32, ",": 0x33, ".": 0x34, "/": 0x35, "rshift": 0x36,
-    "num*": 0x37, "alt": 0x38, "space": 0x39, "capslock": 0x3A, "f1": 0x3B, "f2": 0x3C,
+    "alt": 0x38, "space": 0x39, "capslock": 0x3A, "f1": 0x3B, "f2": 0x3C,
     "f3": 0x3D, "f4": 0x3E, "f5": 0x3F, "f6": 0x40, "f7": 0x41, "f8": 0x42, "f9": 0x43,
-    "f10": 0x44, "numlock": 0x45, "scrolllock": 0x46, "num7": 0x47, "num8": 0x48, "num9": 0x49,
-    "num-": 0x4A, "num4": 0x4B, "num5": 0x4C, "num6": 0x4D, "num+": 0x4E, "num1": 0x4F,
-    "num2": 0x50, "num3": 0x51, "num0": 0x52, "num.": 0x53, "f11": 0x57, "f12": 0x58,
+    "f10": 0x44, "scrolllock": 0x46, "f11": 0x57, "f12": 0x58,
     "f13": 0x64, "f14": 0x65, "f15": 0x66, "f16": 0x67, "f17": 0x68, "f18": 0x69, "f19": 0x6A,
     "f20": 0x6B, "f21": 0x6C, "f22": 0x6D, "f23": 0x6E, "f24": 0x76,
 }
@@ -20,8 +18,17 @@ SCAN = {
 EXTENDED = {
     "rctrl": 0x1D, "ralt": 0x38, "win": 0x5B, "rwin": 0x5C, "menu": 0x5D, "insert": 0x52,
     "delete": 0x53, "home": 0x47, "end": 0x4F, "pageup": 0x49, "pagedown": 0x51, "up": 0x48,
-    "down": 0x50, "left": 0x4B, "right": 0x4D, "num/": 0x35, "numenter": 0x1C, "printscreen": 0x37,
+    "down": 0x50, "left": 0x4B, "right": 0x4D, "printscreen": 0x37,
 }
+
+NUMPAD = {
+    "num0": (0x60, 0x52), "num1": (0x61, 0x4F), "num2": (0x62, 0x50), "num3": (0x63, 0x51),
+    "num4": (0x64, 0x4B), "num5": (0x65, 0x4C), "num6": (0x66, 0x4D), "num7": (0x67, 0x47),
+    "num8": (0x68, 0x48), "num9": (0x69, 0x49), "num+": (0x6B, 0x4E), "num-": (0x6D, 0x4A),
+    "num*": (0x6A, 0x37), "num/": (0x6F, 0x35), "num.": (0x6E, 0x53), "numenter": (0x0D, 0x1C),
+    "numlock": (0x90, 0x45),
+}
+NUMPAD_EXTENDED = ("num/", "numenter", "numlock")
 
 MEDIA = {
     "volumeup": 0xAF, "volumedown": 0xAE, "mute": 0xAD, "playpause": 0xB3, "next": 0xB0,
@@ -34,8 +41,10 @@ ALIASES = {
     "control": "ctrl", "lctrl": "ctrl", "lshift": "shift", "lalt": "alt", "altgr": "ralt",
     "escape": "esc", "return": "enter", "spatie": "space", "del": "delete", "ins": "insert",
     "pgup": "pageup", "pgdn": "pagedown", "windows": "win", "lwin": "win", "minus": "-",
-    "equal": "=", "plus": "num+", "back": "mouse4", "forward": "mouse5",
+    "equal": "=", "plus": "num+", "*": "num*", "back": "mouse4", "forward": "mouse5",
 }
+
+CHOICES = list(dict.fromkeys([*"1234567890-=", *NUMPAD, *MOUSE, *MEDIA, *SCAN, *EXTENDED]))
 
 
 class KeyboardInput(ctypes.Structure):
@@ -56,13 +65,20 @@ class Input(ctypes.Structure):
     _fields_ = [("type", ctypes.c_ulong), ("u", InputUnion)]
 
 
+def split(text):
+    text = text.lower().replace(" ", "").replace("num+", "plus")
+    if text == "+" or text.endswith("++"):
+        text = text[:-1] + "plus"
+    return [part for part in text.split("+") if part]
+
+
 def parse(text):
     actions = []
-    for part in text.lower().replace(" ", "").split("+"):
-        if not part:
-            continue
+    for part in split(text):
         name = ALIASES.get(part, part)
-        if name in SCAN:
+        if name in NUMPAD:
+            actions.append(("numpad", NUMPAD[name], name in NUMPAD_EXTENDED))
+        elif name in SCAN:
             actions.append(("scan", SCAN[name], False))
         elif name in EXTENDED:
             actions.append(("scan", EXTENDED[name], True))
@@ -84,6 +100,9 @@ def event(action, down):
     elif kind == "media":
         item.type = 1
         item.u.ki = KeyboardInput(code, 0, 0x0001 | (0 if down else 0x0002), 0, 0)
+    elif kind == "numpad":
+        item.type = 1
+        item.u.ki = KeyboardInput(code[0], code[1], (0x0001 if extended else 0) | (0 if down else 0x0002), 0, 0)
     else:
         item.type = 1
         flags = 0x0008 | (0x0001 if extended else 0) | (0 if down else 0x0002)

@@ -35,6 +35,7 @@ DEFAULTS = {
     "ram_support": True,
     "scimitar": {
         "buttons": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="],
+        "dpi_button": "dpi",
         "dpi": [400, 800, 1200, 1600, 3200],
     },
     "profiles": {},

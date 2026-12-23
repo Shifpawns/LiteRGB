@@ -69,7 +69,8 @@ def apply(root, choice):
                         indicatorforeground=TEXT)
         style.map(name, background=[("active", BG)], indicatorbackground=[("selected", ACCENT)])
     style.configure("TCombobox", fieldbackground=FIELD, background=FIELD, foreground=TEXT, arrowcolor=TEXT)
-    style.map("TCombobox", fieldbackground=[("readonly", FIELD)], foreground=[("readonly", TEXT)],
+    style.map("TCombobox", background=[("active", BORDER), ("pressed", BORDER)],
+              fieldbackground=[("readonly", FIELD)], foreground=[("readonly", TEXT)],
               selectbackground=[("readonly", FIELD)], selectforeground=[("readonly", TEXT)])
     style.configure("TEntry", fieldbackground=FIELD, foreground=TEXT)
     style.map("TEntry", fieldbackground=[("readonly", FIELD)])

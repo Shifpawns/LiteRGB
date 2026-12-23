@@ -8,19 +8,24 @@ from .base import Device, HidHandle, find_hid
 VID = 0x1B1C
 SCIMITAR = 0x2B22
 DONGLES = {0x1B65, 0x1B66, 0x1B7F, 0x1B81, 0x1BA6, 0x1BDC, 0x2B00}
-BUTTON_FLAGS = [1, 1, 1, 1, 1] + [0] * 12
-DPI_BUTTON = 0x08
 SIDE_FIRST = 0x20
 SIDE_COUNT = 12
+BUTTON_BITS = [SIDE_FIRST << index for index in range(SIDE_COUNT)] + [0x08]
+CYCLE_DPI = "dpi"
 DEFAULT_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="]
 DEFAULT_DPI = [400, 800, 1200, 1600, 3200]
 RETRY = 3.0
 CHECK = 5.0
 
 
-def side_keys(config):
-    names = config.get("scimitar", {}).get("buttons", DEFAULT_KEYS)
-    return (list(names) + [""] * SIDE_COUNT)[:SIDE_COUNT]
+def button_names(config):
+    settings = config.get("scimitar", {})
+    names = (list(settings.get("buttons", DEFAULT_KEYS)) + [""] * SIDE_COUNT)[:SIDE_COUNT]
+    return names + [settings.get("dpi_button", CYCLE_DPI)]
+
+
+def parse_button(name):
+    return [] if name == CYCLE_DPI else keys.parse(name)
 
 
 def dpi_stages(config):
@@ -72,22 +77,21 @@ class Buttons:
         self.buttons = buttons
         if not self.link.ready:
             return
-        names = side_keys(self.config)
-        for index in range(SIDE_COUNT):
-            bit = SIDE_FIRST << index
+        names = button_names(self.config)
+        for bit, name in zip(BUTTON_BITS, names):
             if not changed & bit:
                 continue
-            if buttons & bit:
-                try:
-                    actions = keys.parse(names[index])
-                except ValueError:
-                    actions = []
-                keys.send(actions, True)
-                self.held[index] = actions
-            else:
-                keys.send(self.held.pop(index, []), False)
-        if changed & buttons & DPI_BUTTON:
-            self.link.next_dpi()
+            if not buttons & bit:
+                keys.send(self.held.pop(bit, []), False)
+                continue
+            if name == CYCLE_DPI:
+                self.link.next_dpi()
+            try:
+                actions = parse_button(name)
+            except ValueError:
+                actions = []
+            keys.send(actions, True)
+            self.held[bit] = actions
 
     def stop(self):
         self.running = False
@@ -137,9 +141,7 @@ class Link:
         if not self.command([0x01, 0x03, 0x00, 0x02]):
             return False
         self.command([0x0D, 0x00, 0x01])
-        self.command([0x0D, 0x01, 0x02])
-        self.command([0x06, 0x01, len(BUTTON_FLAGS), 0x00, 0x00, 0x00] + BUTTON_FLAGS)
-        self.command([0x05, 0x01, 0x01])
+        self.write_buttons()
         current = self.get(0x20)
         if current:
             stages = dpi_stages(self.config)
@@ -153,6 +155,13 @@ class Link:
         if mode is None:
             return bool(self.command([0x12]))
         return mode == 2 or self.start()
+
+    def write_buttons(self):
+        cycles = button_names(self.config)[-1] == CYCLE_DPI
+        flags = [1, 1, 1, int(cycles), 1] + [0] * SIDE_COUNT
+        self.command([0x0D, 0x01, 0x02])
+        self.command([0x06, 0x01, len(flags), 0x00, 0x00, 0x00] + flags)
+        self.command([0x05, 0x01, 0x01])
 
     def next_dpi(self):
         stages = dpi_stages(self.config)
@@ -253,12 +262,17 @@ class CorsairScimitarSE(Device):
                 raise
         return link.ready
 
-    def apply_dpi(self):
+    def apply_settings(self):
         stages = dpi_stages(self.config)
-        for link in self.links:
+        for link in list(self.links):
             link.dpi = min(link.dpi, len(stages) - 1)
-            if link.ready:
-                link.set_dpi(stages[link.dpi])
+            if not link.ready:
+                continue
+            try:
+                link.write_buttons()
+            except (OSError, ValueError):
+                continue
+            link.set_dpi(stages[link.dpi])
 
     def close(self):
         for link in self.links:

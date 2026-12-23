@@ -32,12 +32,13 @@ import autostart
 import effects
 from engine import Engine
 from devices import keys
+from devices.corsair_scimitar import CYCLE_DPI, parse_button
 from sensors import Sensors
 
 APP = "LiteRGB"
 PREVIEW = 220
 AJAZZ_PREVIEW = 192
-VERSION = "1.35"
+VERSION = "1.36"
 CONFLICTS = {
     "SignalRgb.exe": "SignalRGB",
     "NZXT CAM.exe": "NZXT CAM",
@@ -599,15 +600,22 @@ class App:
         grid = ttk.Frame(tab)
         grid.grid(row=1, column=0, sticky="w")
         self.scimitar_vars = []
+        choices = [CYCLE_DPI] + keys.CHOICES
         for index, name in enumerate(names):
             column, row = divmod(index, 3)
             ttk.Label(grid, text=str(index + 1), width=3, anchor="e").grid(
                 row=row, column=column * 2, padx=(16 if column else 0, 4), pady=3)
             var = tk.StringVar(value=name)
-            ttk.Entry(grid, textvariable=var, width=14).grid(row=row, column=column * 2 + 1, pady=3)
+            ttk.Combobox(grid, textvariable=var, values=choices, width=13, height=17).grid(
+                row=row, column=column * 2 + 1, pady=3)
             self.scimitar_vars.append(var)
         dpi_row = ttk.Frame(tab)
         dpi_row.grid(row=2, column=0, sticky="w", pady=(14, 0))
+        ttk.Label(dpi_row, text=T("DPI-knop")).pack(side="left")
+        dpi_button = tk.StringVar(value=settings.get("dpi_button", CYCLE_DPI))
+        ttk.Combobox(dpi_row, textvariable=dpi_button, values=choices, width=13, height=17).pack(
+            side="left", padx=(8, 20))
+        self.scimitar_vars.append(dpi_button)
         ttk.Label(dpi_row, text=T("DPI-standen")).pack(side="left")
         self.scimitar_dpi = tk.StringVar(value=", ".join(str(v) for v in settings.get("dpi", [])))
         ttk.Entry(dpi_row, textvariable=self.scimitar_dpi, width=32).pack(side="left", padx=(8, 0))
@@ -618,13 +626,13 @@ class App:
                   justify="left").grid(row=5, column=0, sticky="w", pady=(16, 0))
 
     def save_scimitar(self):
-        names = [var.get().strip() for var in self.scimitar_vars]
-        for index, name in enumerate(names):
+        names = [var.get().strip().lower() for var in self.scimitar_vars]
+        for number, name in zip([*range(1, 13), "DPI"], names):
             try:
-                keys.parse(name)
+                parse_button(name)
             except ValueError as error:
                 self.scimitar_status.configure(text=T("Knop {number}: onbekende toets \"{key}\"",
-                                                      number=index + 1, key=error))
+                                                      number=number, key=error))
                 return
         try:
             stages = [int(part) for part in re.split(r"[,;\s]+", self.scimitar_dpi.get().strip()) if part]
@@ -633,11 +641,11 @@ class App:
         if not stages or any(value < 100 or value > 33000 for value in stages):
             self.scimitar_status.configure(text=T("DPI-standen: getallen tussen 100 en 33000, gescheiden door komma's."))
             return
-        self.config["scimitar"] = {"buttons": names, "dpi": stages}
+        self.config["scimitar"] = {"buttons": names[:12], "dpi_button": names[12], "dpi": stages}
         self.save()
         device = self.engine.devices.get("corsair_scimitar_se")
         if device:
-            device.apply_dpi()
+            device.apply_settings()
         self.scimitar_status.configure(text=T("Opgeslagen."))
 
     def build_profiles(self, notebook):
