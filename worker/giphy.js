@@ -1,3 +1,6 @@
+const PAGE = 25;
+const MAX_OFFSET = 4999;
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -9,14 +12,23 @@ export default {
       return Response.json({ data: [] });
     }
 
+    const requested = parseInt(url.searchParams.get("offset"), 10) || 0;
+    const offset = Math.min(Math.max(requested, 0), MAX_OFFSET);
+
     const cache = caches.default;
-    const cacheKey = new Request(`https://gif-cache/search?q=${encodeURIComponent(query.toLowerCase())}`);
+    const cacheKey = new Request(`https://gif-cache/search?q=${encodeURIComponent(query.toLowerCase())}&offset=${offset}`);
     const cached = await cache.match(cacheKey);
     if (cached) {
       return cached;
     }
 
-    const params = new URLSearchParams({ api_key: env.GIPHY_KEY, q: query, limit: "25", rating: "pg-13" });
+    const params = new URLSearchParams({
+      api_key: env.GIPHY_KEY,
+      q: query,
+      limit: String(PAGE),
+      offset: String(offset),
+      rating: "pg-13",
+    });
     const giphy = await fetch(`https://api.giphy.com/v1/gifs/search?${params}`);
     if (!giphy.ok) {
       return Response.json({ error: `GIPHY ${giphy.status}` }, { status: 502 });
@@ -33,7 +45,11 @@ export default {
       }
     }
 
-    const response = Response.json({ data }, { headers: { "Cache-Control": "public, max-age=86400" } });
+    const following = offset + PAGE;
+    const total = body.pagination?.total_count || 0;
+    const next = following < total && following <= MAX_OFFSET ? following : null;
+
+    const response = Response.json({ data, next }, { headers: { "Cache-Control": "public, max-age=86400" } });
     ctx.waitUntil(cache.put(cacheKey, response.clone()));
     return response;
   },

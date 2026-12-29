@@ -23,6 +23,7 @@ import psutil
 
 import config as cfg
 import power
+import recent_files
 import theme
 import i18n
 from i18n import t as T
@@ -38,7 +39,7 @@ from sensors import Sensors
 APP = "LiteRGB"
 PREVIEW = 220
 AJAZZ_PREVIEW = 192
-VERSION = "1.36"
+VERSION = "1.37"
 CONFLICTS = {
     "SignalRgb.exe": "SignalRGB",
     "NZXT CAM.exe": "NZXT CAM",
@@ -158,6 +159,10 @@ class App:
         if not self.config.get("language"):
             self.config["language"] = system_language()
         i18n.LANG = self.config["language"]
+        if not self.config["recent_images"]:
+            for path in (self.config.get("ajazz_image"), self.config["lcd"]["image"]):
+                if path:
+                    recent_files.add(self.config, path)
         self.sensors = Sensors(os.path.join(base_folder(), "lib"))
         self.engine = Engine(self.config, self.sensors)
         self.selected = None
@@ -347,34 +352,38 @@ class App:
         ttk.Button(file_buttons, text=T("GIF zoeken..."), command=lambda: self.open_gif_search(self.use_lcd_gif)).pack(
             side="left", padx=(6, 0))
 
-        ttk.Label(tab, text=T("Helderheid")).grid(row=4, column=0, sticky="w", pady=4)
+        ttk.Label(tab, text=T("Recent")).grid(row=4, column=0, sticky="w")
+        self.recent_lcd = recent_files.RecentFiles(tab, self.config, self.use_lcd_gif)
+        self.recent_lcd.grid(row=4, column=1, columnspan=2, sticky="w", pady=(2, 6))
+
+        ttk.Label(tab, text=T("Helderheid")).grid(row=5, column=0, sticky="w", pady=4)
         self.lcd_brightness = tk.IntVar(value=lcd["brightness"])
         value_slider(tab, self.lcd_brightness, 0, 100, lambda v: f"{v:.0f}%", self.apply_lcd, 180).grid(
-            row=4, column=1, columnspan=2, sticky="w")
+            row=5, column=1, columnspan=2, sticky="w")
 
-        ttk.Label(tab, text=T("Draaien")).grid(row=5, column=0, sticky="w", pady=4)
+        ttk.Label(tab, text=T("Draaien")).grid(row=6, column=0, sticky="w", pady=4)
         self.rotation_var = tk.StringVar(value=str(lcd["rotation"]))
         rotation = ttk.Combobox(tab, textvariable=self.rotation_var, values=["0", "90", "180", "270"],
                                 state="readonly", width=6)
-        rotation.grid(row=5, column=1, sticky="w")
+        rotation.grid(row=6, column=1, sticky="w")
         rotation.bind("<<ComboboxSelected>>", lambda e: self.apply_lcd())
 
-        ttk.Label(tab, text=T("Accentkleur")).grid(row=6, column=0, sticky="w", pady=4)
+        ttk.Label(tab, text=T("Accentkleur")).grid(row=7, column=0, sticky="w", pady=4)
         self.accent = ColorButton(tab, self.apply_lcd)
         self.accent.set(lcd["accent"])
-        self.accent.grid(row=6, column=1, sticky="w")
+        self.accent.grid(row=7, column=1, sticky="w")
 
-        ttk.Label(tab, text=T("Beeldformaat")).grid(row=7, column=0, sticky="w", pady=4)
+        ttk.Label(tab, text=T("Beeldformaat")).grid(row=8, column=0, sticky="w", pady=4)
         self.format_var = tk.StringVar(value=lcd["format"])
         fmt = ttk.Combobox(tab, textvariable=self.format_var, values=["q565", "rgb565"],
                            state="readonly", width=8)
-        fmt.grid(row=7, column=1, sticky="w")
+        fmt.grid(row=8, column=1, sticky="w")
         fmt.bind("<<ComboboxSelected>>", lambda e: self.apply_lcd())
         ttk.Label(tab, text=T("Blijft het scherm zwart? Probeer rgb565."), foreground=theme.MUTED).grid(
-            row=8, column=1, columnspan=2, sticky="w")
+            row=9, column=1, columnspan=2, sticky="w")
 
         overlay_row = ttk.Frame(tab)
-        overlay_row.grid(row=9, column=0, columnspan=3, sticky="w", pady=(12, 0))
+        overlay_row.grid(row=10, column=0, columnspan=3, sticky="w", pady=(12, 0))
         self.overlay_var = tk.BooleanVar(value=lcd.get("overlay_sensors", False))
         ttk.Checkbutton(overlay_row, text=T("Sensoren over afbeelding/GIF tonen"), variable=self.overlay_var,
                         command=self.apply_lcd).pack(side="left")
@@ -396,10 +405,10 @@ class App:
             self.position_box.state(["disabled"])
 
         self.cpu_label = ttk.Label(tab, foreground=theme.MUTED, wraplength=430, justify="left")
-        self.cpu_label.grid(row=10, column=0, columnspan=3, sticky="w", pady=(12, 0))
+        self.cpu_label.grid(row=11, column=0, columnspan=3, sticky="w", pady=(12, 0))
 
         side = ttk.Frame(tab, padding=(20, 0, 0, 0))
-        side.grid(row=0, column=3, rowspan=11, sticky="n")
+        side.grid(row=0, column=3, rowspan=12, sticky="n")
         self.preview = tk.Canvas(side, width=PREVIEW, height=PREVIEW, highlightthickness=0, bg="#0b0d10",
                                  cursor="fleur")
         self.preview.pack()
@@ -495,8 +504,14 @@ class App:
         ttk.Button(ajazz_buttons, text=T("GIF zoeken..."),
                    command=lambda: self.open_gif_search(self.use_ajazz_gif)).pack(side="left", padx=(6, 0))
 
+        recent_row = ttk.Frame(tab)
+        recent_row.grid(row=2, column=0, columnspan=3, sticky="w", pady=(8, 0))
+        ttk.Label(recent_row, text=T("Recent")).pack(side="left", padx=(0, 10))
+        self.recent_ajazz = recent_files.RecentFiles(recent_row, self.config, self.use_ajazz_gif)
+        self.recent_ajazz.pack(side="left")
+
         preview_side = ttk.Frame(tab, padding=(20, 0, 0, 0))
-        preview_side.grid(row=0, column=3, rowspan=6, sticky="n")
+        preview_side.grid(row=0, column=3, rowspan=7, sticky="n")
         self.ajazz_preview = tk.Canvas(preview_side, width=AJAZZ_PREVIEW, height=AJAZZ_PREVIEW,
                                        highlightthickness=0, bg="#0b0d10")
         self.ajazz_preview.pack()
@@ -506,24 +521,31 @@ class App:
         self.ajazz_animation = None
         self.load_ajazz_preview()
         self.ajazz_button = ttk.Button(tab, text=T("Naar toetsenbord sturen"), command=self.upload_ajazz)
-        self.ajazz_button.grid(row=2, column=0, sticky="w", pady=10)
+        self.ajazz_button.grid(row=3, column=0, sticky="w", pady=10)
         self.ajazz_status = ttk.Label(tab, foreground=theme.MUTED, wraplength=520, justify="left")
-        self.ajazz_status.grid(row=3, column=0, columnspan=3, sticky="w")
+        self.ajazz_status.grid(row=4, column=0, columnspan=3, sticky="w")
         ttk.Label(tab, text=T("Maximaal 30 frames. Fn + Delete wisselt op het toetsenbord tussen klok en afbeelding."),
-                  foreground=theme.MUTED).grid(row=4, column=0, columnspan=3, sticky="w", pady=(16, 0))
+                  foreground=theme.MUTED).grid(row=5, column=0, columnspan=3, sticky="w", pady=(16, 0))
 
     def pick_ajazz_image(self):
         path = filedialog.askopenfilename(filetypes=[(T("Afbeeldingen"), "*.png *.jpg *.jpeg *.gif *.webp *.bmp")])
         if path:
             self.use_ajazz_gif(path)
 
+    def remember_file(self, path):
+        recent_files.add(self.config, path)
+        self.recent_lcd.refresh()
+        self.recent_ajazz.refresh()
+
     def use_ajazz_gif(self, path):
+        self.remember_file(path)
         self.ajazz_image.set(path)
         self.config["ajazz_image"] = path
         self.save()
         self.load_ajazz_preview()
 
     def use_lcd_gif(self, path):
+        self.remember_file(path)
         self.image_var.set(path)
         self.lcd_mode.set("image")
         self.apply_lcd()
@@ -1006,9 +1028,7 @@ class App:
     def pick_image(self):
         path = filedialog.askopenfilename(filetypes=[(T("Afbeeldingen"), "*.png *.jpg *.jpeg *.gif *.webp *.bmp")])
         if path:
-            self.image_var.set(path)
-            self.lcd_mode.set("image")
-            self.apply_lcd()
+            self.use_lcd_gif(path)
 
     def overlay_style_code(self):
         return next((k for k, v in self.overlay_styles.items() if v == self.overlay_style.get()), "bar")

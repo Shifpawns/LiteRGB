@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.37
+- GIF search: scroll down to load more results, instead of only the first 25.
+- GIF search: larger previews with rounded corners in a tighter layout that adapts to the window size.
+- GIF search: only the previews on screen are animated, so long result lists stay light.
+- The Kraken LCD and Ajazz tabs show the last 5 images and GIFs you chose. Click one to use it again.
+
 ## 1.36
 - Scimitar buttons: numpad keys (num0-num9, num+, num-, num*, num/, num., numenter, numlock) are in the new dropdown lists and work with Num Lock on or off. num+ used to be refused.
 - Scimitar buttons: the DPI button can be set to any key too, and "dpi" can be put on any side button.

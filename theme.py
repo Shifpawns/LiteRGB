@@ -76,6 +76,10 @@ def apply(root, choice):
     style.map("TEntry", fieldbackground=[("readonly", FIELD)])
     style.configure("Horizontal.TScale", background=ACCENT, troughcolor=FIELD, bordercolor=BORDER)
     style.configure("TSeparator", background=BORDER)
+    style.configure("Vertical.TScrollbar", background=BORDER, troughcolor=BG, arrowcolor=DIM, bordercolor=BG,
+                    lightcolor=BORDER, darkcolor=BORDER)
+    style.map("Vertical.TScrollbar", background=[("disabled", BG), ("active", DIM)],
+              lightcolor=[("disabled", BG)], darkcolor=[("disabled", BG)])
 
     root.option_add("*TCombobox*Listbox.background", FIELD)
     root.option_add("*TCombobox*Listbox.foreground", TEXT)
